@@ -78,11 +78,13 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${{ github.ref_name }}"
-          # Read changelog and API level from the manifest inside the shipped zip,
+          # Read the installer text and API level from the manifest inside the shipped zip,
           # so pluginmaster always matches the artifact users actually download.
           gh release download "$VERSION" --repo ${{ github.repository }} --pattern "latest.zip" --output latest.zip
           CHANGELOG=$(unzip -p latest.zip Clarion.json | jq -r '.Changelog // empty')
           API_LEVEL=$(unzip -p latest.zip Clarion.json | jq '.DalamudApiLevel // empty')
+          PUNCHLINE=$(unzip -p latest.zip Clarion.json | jq -r '.Punchline // empty')
+          DESCRIPTION=$(unzip -p latest.zip Clarion.json | jq -r '.Description // empty')
           RESPONSE=$(gh api repos/AemiliusXIV/DalamudPlugins/contents/pluginmaster.json)
           SHA=$(echo "$RESPONSE" | jq -r '.sha')
           CONTENT=$(echo "$RESPONSE" | jq -r '.content' | base64 -d)
@@ -91,9 +93,13 @@ jobs:
             --arg n "Clarion" \
             --arg cl "$CHANGELOG" \
             --argjson al "$API_LEVEL" \
+            --arg pl "$PUNCHLINE" \
+            --arg ds "$DESCRIPTION" \
             '(.[] | select(.InternalName==$n) | .AssemblyVersion) = $v |
              (.[] | select(.InternalName==$n) | .Changelog) = $cl |
-             (.[] | select(.InternalName==$n) | .DalamudApiLevel) = $al')
+             (.[] | select(.InternalName==$n) | .DalamudApiLevel) = $al |
+             (.[] | select(.InternalName==$n) | .Punchline) = $pl |
+             (.[] | select(.InternalName==$n) | .Description) = $ds')
           ENCODED=$(echo "$NEW_CONTENT" | base64 -w 0)
           gh api repos/AemiliusXIV/DalamudPlugins/contents/pluginmaster.json \
             --method PUT \

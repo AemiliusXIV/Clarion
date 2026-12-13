@@ -3,7 +3,7 @@
     "Name": "Clarion",
     "InternalName": "Clarion",
     "Punchline": "Save and apply Party Finder recruitment presets instantly.",
-    "Description": "Store a full Party Finder recruitment setup (duty, job slots, description, objective, loot rule, one player per job, language, and more) as a named preset and apply it in one go, instead of filling the form out by hand every time.\n\nFill a preset and review it, or fill and post the party in a single click. Optional auto-refresh keeps an active listing alive near the end of its hour, with the windows closed, and leaves your away status alone.\n\nOpen the Recruitment Criteria form (Recruit Members) to save or apply. Use /clarion.",
+    "Description": "Store a full Party Finder recruitment setup (duty, job slots, description, objective, loot rule, one player per job, language, and more) as a named preset and apply it in one go, instead of filling the form out by hand every time.\n\nFill a preset and review it, or fill and post the party in a single click. Optional auto-refresh keeps an active listing alive near the end of its hour, with the windows closed, and leaves your away status alone.\n\nApplying opens Party Finder and the recruitment form for you. To save a preset, open the Recruitment Criteria form first. Use /clarion.",
     "ApplicableVersion": "any",
     "Tags": [
         "party",
