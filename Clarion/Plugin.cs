@@ -143,9 +143,10 @@ public sealed class Plugin : IDalamudPlugin
 
     // The quick pop-up appears with the recruitment form, but only if the full window isn't already
     // open. It never opens or closes the main window's state - the "Open Clarion" button does that.
+    // An auto-refresh opens the form for its Edit step too; the pop-up stays out of that.
     private void OnRecruitFormSetup(AddonEvent type, AddonArgs args)
     {
-        if (Config.AutoShowWithRecruitmentForm && !MainWindow.IsOpen)
+        if (Config.AutoShowWithRecruitmentForm && !MainWindow.IsOpen && !AutoRefresh.IsRefreshing)
             CompanionWindow.IsOpen = true;
     }
 
