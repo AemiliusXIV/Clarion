@@ -98,8 +98,8 @@ jobs:
             '(.[] | select(.InternalName==$n) | .AssemblyVersion) = $v |
              (.[] | select(.InternalName==$n) | .Changelog) = $cl |
              (.[] | select(.InternalName==$n) | .DalamudApiLevel) = $al |
-             (.[] | select(.InternalName==$n) | .Punchline) = $pl |
-             (.[] | select(.InternalName==$n) | .Description) = $ds')
+             (if $pl != "" then (.[] | select(.InternalName==$n) | .Punchline) = $pl else . end) |
+             (if $ds != "" then (.[] | select(.InternalName==$n) | .Description) = $ds else . end)')
           ENCODED=$(echo "$NEW_CONTENT" | base64 -w 0)
           gh api repos/AemiliusXIV/DalamudPlugins/contents/pluginmaster.json \
             --method PUT \

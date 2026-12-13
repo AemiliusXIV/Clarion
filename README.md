@@ -54,8 +54,7 @@ Clarion is part of the [AemiliusXIV plugin repository](https://github.com/Aemili
 - To **save** a preset, open the in-game Recruitment Criteria form (Recruit Members) first, since a
   preset is a snapshot of the form on screen. To **apply** one you don't need anything open;
   Clarion opens Party Finder and the form for you.
-- Hover the (?) beside a preset for a summary of what it sets: duty, objective, loot, languages,
-  party size and your description. Per-slot job restrictions aren't listed there.
+- Hover the (?) beside a preset for a summary of its main settings.
 
 ## Privacy
 
