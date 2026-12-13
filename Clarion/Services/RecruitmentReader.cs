@@ -62,10 +62,7 @@ public static unsafe class RecruitmentReader
         var browserOpen = Plugin.GameGui.GetAddonByName<FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase>("LookingForGroup") != null;
         Plugin.Log.Information($"  RECRUIT STATE: OwnListingId={agent->OwnListingId} IsAgentActive={agent->IsAgentActive()} browserAddonPresent={browserOpen}");
 
-        // Candidate persistent "am I recruiting" signals, readable with every window closed. If
-        // UsingPartyFinder is true only while a listing is live (and false while merely browsing),
-        // it replaces the whole belief model. Check this line in each state: no PF, browsing PF,
-        // recruiting (window open), recruiting (windows closed), just after ending the listing.
+        // Background "am I recruiting" signals, readable with every window closed.
         Plugin.Log.Information($"  COND FLAGS: UsingPartyFinder={Plugin.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.UsingPartyFinder]} " +
             $"RecruitingWorldOnly={Plugin.Condition[(Dalamud.Game.ClientState.Conditions.ConditionFlag)98]}");
 
@@ -132,8 +129,6 @@ public static unsafe class RecruitmentReader
         for (var i = 0; i < count; i++)
         {
             var desc = Interop.AtkValueLogging.Describe(&addon->AtkValues[i]);
-            // Only log ints/uints/bools and short strings - skip anything that isn't a plausible
-            // duty id/index/name to keep the log readable while diffing two states.
             Plugin.Log.Information($"    [{i}] {desc}");
         }
     }

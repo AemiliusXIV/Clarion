@@ -32,6 +32,5 @@ public class PartyFinderPreset
     /// </summary>
     public List<ulong> SlotFlags { get; set; } = new();
 
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? LastUsedAt { get; set; }
 }

@@ -13,7 +13,7 @@ namespace Clarion.Windows;
 /// or deleting here. Shown only while the criteria (setup) form is open and only when the full
 /// window isn't already open; it never opens or closes the main window's own state.
 /// </summary>
-public sealed unsafe class CompanionWindow : Window, IDisposable
+public sealed unsafe class CompanionWindow : Window
 {
     private readonly Plugin plugin;
     private int selected;
@@ -29,8 +29,6 @@ public sealed unsafe class CompanionWindow : Window, IDisposable
         this.plugin = plugin;
         RespectCloseHotkey = false;
     }
-
-    public void Dispose() { }
 
     public override void PreDraw()
     {

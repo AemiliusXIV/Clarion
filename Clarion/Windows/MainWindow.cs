@@ -8,7 +8,7 @@ using Clarion.Services;
 
 namespace Clarion.Windows;
 
-public sealed class MainWindow : Window, IDisposable
+public sealed class MainWindow : Window
 {
     private readonly Plugin plugin;
     private string newPresetName = string.Empty;
@@ -32,13 +32,12 @@ public sealed class MainWindow : Window, IDisposable
         };
     }
 
-    public void Dispose() { }
-
     // "GreedOnly" -> "Greed Only" so enum names read as normal words in the UI.
     private static string Spaced(object value) =>
         System.Text.RegularExpressions.Regex.Replace(value.ToString() ?? string.Empty, "(?<=[a-z])(?=[A-Z])", " ");
 
-    // Hover overview: a plain-language summary of exactly what this preset would write to the form.
+    // Hover overview: a plain-language summary of the main things this preset writes to the form.
+    // Per-slot job restrictions are left out; listing up to 48 slot masks would swamp the tooltip.
     private static string BuildOverview(Model.PartyFinderPreset preset)
     {
         var sb = new StringBuilder();

@@ -14,8 +14,8 @@ public static class DevLog
     public static void Info(string message)
     {
 #if PFP_DEVTOOLS
-        // Belt and braces: [Conditional] already strips every call site in a release build, but this
-        // also empties the method body so the release DLL carries no logging code path at all.
+        // [Conditional] strips the call sites; this also empties the body, so even a direct
+        // reflection call in a release build has nothing to run.
         if (Plugin.Instance.Config.VerboseLogging)
             Plugin.Log.Information(message);
 #endif

@@ -14,7 +14,7 @@ public static class DutyNames
         try
         {
             var sheet = Plugin.DataManager.GetExcelSheet<ContentFinderCondition>();
-            if (sheet != null && sheet.TryGetRow(dutyId, out var row))
+            if (sheet.TryGetRow(dutyId, out var row))
             {
                 var name = row.Name.ToString();
                 if (!string.IsNullOrWhiteSpace(name))
