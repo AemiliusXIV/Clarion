@@ -22,5 +22,5 @@
     "CanUnloadAsync": true,
     "LoadPriority": 0,
     "AcceptsFeedback": true,
-    "Changelog": "Maintenance update for patch 7.57."
+    "Changelog": "Auto-refresh no longer fires early after you open someone else's listing. Fill & recruit now stops instead of posting if the preset's duty can't be selected, and duties further down long lists like Dungeons are found. Clarion warns you in chat if auto-refresh keeps failing. Clicking Fill & recruit twice no longer posts twice, and the quick pop-up stays hidden while a refresh runs. Removed the Plugin enabled checkbox; Dalamud's own toggle does that job."
 }
