@@ -9,25 +9,25 @@ namespace Clarion;
 [Serializable]
 public class Configuration : IPluginConfiguration
 {
-    public int Version { get; set; } = 1;
+    public int Version { get; set; } = 2;
 
+    // The old "Plugin enabled" switch, removed in v2 because Dalamud's own toggle does the same job.
+    // Only kept so the v1 -> v2 migration in Plugin can read it.
     public bool Enabled { get; set; } = true;
 
-    /// <summary>Open the preset window automatically while the in-game recruitment form is up, and close it again when the form closes.</summary>
+    /// <summary>Show the quick pop-up beside the in-game recruitment form while it's open.</summary>
     public bool AutoShowWithRecruitmentForm { get; set; } = true;
 
     /// <summary>Pin the quick pop-up to the recruitment form's top-left corner instead of centering it vertically on the form.</summary>
     public bool CompanionAnchorTopLeft { get; set; }
 
-    /// <summary>
-    /// Mirror apply/read diagnostics to the Dalamud log. Only consulted by dev builds (the logging
-    /// call sites are compiled out entirely when PFP_DEVTOOLS is not defined), so this has no effect
-    /// in a shipped release.
-    /// </summary>
+#if PFP_DEVTOOLS
+    /// <summary>Mirror apply/read diagnostics to the Dalamud log.</summary>
     public bool VerboseLogging { get; set; } = false;
 
     /// <summary>Captured AtkValue arrays from the diagnostic tool, kept across sessions so field mapping work can span multiple play sessions.</summary>
     public List<CapturedEntry> DiagnosticCaptures { get; set; } = new();
+#endif
 
     public List<PartyFinderPreset> Presets { get; set; } = new();
 
@@ -52,6 +52,7 @@ public class Configuration : IPluginConfiguration
     public void Save() => pluginInterface?.SavePluginConfig(this);
 }
 
+#if PFP_DEVTOOLS
 [Serializable]
 public class CapturedEntry
 {
@@ -68,3 +69,4 @@ public class CapturedValue
     public string Type { get; set; } = string.Empty;
     public string Value { get; set; } = string.Empty;
 }
+#endif

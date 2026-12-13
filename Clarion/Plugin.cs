@@ -6,7 +6,9 @@ using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using ECommons;
+#if PFP_DEVTOOLS
 using Clarion.Interop;
+#endif
 using Clarion.Windows;
 
 namespace Clarion;
@@ -61,6 +63,7 @@ public sealed class Plugin : IDalamudPlugin
         ECommonsMain.Init(PluginInterface, this);
         Config = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         Config.Initialize(PluginInterface);
+        MigrateConfig();
 
         RecruitmentOps = new Interop.RecruitmentOps();
         AutoRefresh = new Services.AutoRefreshService(this);
@@ -116,6 +119,23 @@ public sealed class Plugin : IDalamudPlugin
         CallbackCapture.Dispose();
 #endif
         ECommonsMain.Dispose();
+    }
+
+    private void MigrateConfig()
+    {
+        if (Config.Version >= 2)
+            return;
+
+        // v2 dropped the "Plugin enabled" switch. Anyone who had it off shouldn't find auto-refresh or
+        // the pop-up switched back on after updating.
+        if (!Config.Enabled)
+        {
+            Config.AutoRefreshEnabled = false;
+            Config.AutoShowWithRecruitmentForm = false;
+            Config.Enabled = true;
+        }
+        Config.Version = 2;
+        Config.Save();
     }
 
     internal void OpenSettings() => ConfigWindow.IsOpen = true;

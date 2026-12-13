@@ -5,7 +5,7 @@ using Dalamud.Interface.Windowing;
 
 namespace Clarion.Windows;
 
-public sealed class ConfigWindow : Window, IDisposable
+public sealed class ConfigWindow : Window
 {
     private readonly Plugin plugin;
     private Configuration Config => plugin.Config;
@@ -17,17 +17,8 @@ public sealed class ConfigWindow : Window, IDisposable
         SizeCondition = ImGuiCond.FirstUseEver;
     }
 
-    public void Dispose() { }
-
     public override void Draw()
     {
-        var enabled = Config.Enabled;
-        if (ImGui.Checkbox("Plugin enabled", ref enabled))
-        {
-            Config.Enabled = enabled;
-            Config.Save();
-        }
-        ImGui.SameLine();
         if (ImGui.Button("Presets"))
             plugin.OpenMain();
 
