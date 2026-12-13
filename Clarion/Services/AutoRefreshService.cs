@@ -13,6 +13,11 @@ namespace Clarion.Services;
 /// Keeps an active Party Finder listing alive by re-confirming it near the end of its hour.
 /// A listing lasts 60 minutes; refreshing (Edit -> Recruit on your own listing) resets that timer.
 ///
+/// Whether a listing exists at all comes from the UsingPartyFinder condition flag: true only while
+/// one of ours is live, readable with every window closed, and false while just browsing other
+/// people's listings. (OwnListingId looks like it should do this but holds whichever listing was
+/// last viewed.)
+///
 /// The refresh drives the PF UI through callbacks, which the game does NOT treat as input, so it
 /// leaves the player's away/AFK state untouched - confirmed in-game (afkTimer/onlineStatus unchanged
 /// across a refresh). So there's nothing to preserve. If a future patch ever makes a refresh clear
@@ -29,9 +34,7 @@ public sealed unsafe class AutoRefreshService : IDisposable
     // A Party Finder listing lasts this long; used to convert "N minutes remaining" into an anchor.
     private const int ListingMinutes = 60;
 
-    // Non-null while we're tracking a live listing's hour; null means "not recruiting". The
-    // UsingPartyFinder condition flag is the source of truth for whether a listing exists (readable
-    // with every window closed, false while merely browsing), so this is just the anchor for timing.
+    // Non-null while we're tracking a live listing's hour; null means "not recruiting".
     private DateTime? countingSinceUtc;
     private bool refreshing;
     private bool disposed;
@@ -42,6 +45,11 @@ public sealed unsafe class AutoRefreshService : IDisposable
     // full interval: near expiry that would miss the listing entirely. Independent of countingSinceUtc
     // so the live-time sync can't override it.
     private DateTime nextAllowedRefreshUtc = DateTime.MinValue;
+
+    // Failed refreshes in a row for the current listing. Two in a row gets a chat warning, since by
+    // then the listing may be close to expiring and the player should know.
+    private int consecutiveFailures;
+    private const int WarnAfterFailures = 2;
 
     public AutoRefreshService(Plugin plugin)
     {
@@ -55,7 +63,6 @@ public sealed unsafe class AutoRefreshService : IDisposable
         Plugin.Framework.Update -= OnUpdate;
     }
 
-    /// <summary>True while the player has an active Party Finder recruitment, readable in the background regardless of window state.</summary>
     public static bool IsRecruiting => Plugin.Condition[ConditionFlag.UsingPartyFinder];
 
     /// <summary>Called after the plugin posts a listing (Fill + submit). The UsingPartyFinder flag anchors the
@@ -64,17 +71,15 @@ public sealed unsafe class AutoRefreshService : IDisposable
 
     private void OnUpdate(IFramework framework)
     {
-        if (!Config.Enabled || !Config.AutoRefreshEnabled || refreshing)
+        if (!Config.AutoRefreshEnabled || refreshing)
             return;
 
-        // UsingPartyFinder is the whole detection model: true iff a listing of ours is live, readable
-        // with every window closed, and false while merely browsing others' listings. countingSinceUtc
-        // tracks its hour.
         if (!IsRecruiting)
         {
             if (countingSinceUtc != null)
             {
                 countingSinceUtc = null; // listing ended (cancelled or expired) - stop tracking
+                consecutiveFailures = 0;
                 DevLog.Info("[PFP refresh] recruitment ended (flag cleared); stopping");
             }
             return;
@@ -227,7 +232,9 @@ public sealed unsafe class AutoRefreshService : IDisposable
         {
             if (!agent->OpenListingByContentId(playerState->ContentId))
             {
-                Abort("no active listing (OpenListingByContentId returned false)");
+                // The listing ended while we weren't looking. Not a failure; the flag clears and
+                // tracking stops on its own.
+                Abort("no active listing (OpenListingByContentId returned false)", isFailure: false);
                 return;
             }
             StepWait("LookingForGroupDetail", 0, OnDetailOpen);
@@ -344,6 +351,7 @@ public sealed unsafe class AutoRefreshService : IDisposable
         // A successful refresh just reset the listing to a full hour, so re-anchor the clock to now.
         countingSinceUtc = DateTime.UtcNow;
         refreshing = false;
+        consecutiveFailures = 0;
         DevLog.Info("[PFP refresh] done");
 #if PFP_DEVTOOLS
         if (Config.VerboseLogging)
@@ -352,7 +360,7 @@ public sealed unsafe class AutoRefreshService : IDisposable
         Cleanup();
     }
 
-    private void Abort(string reason)
+    private void Abort(string reason, bool isFailure = true)
     {
         refreshing = false; // reset first so a throw in cleanup can't wedge the sequence
 
@@ -361,7 +369,22 @@ public sealed unsafe class AutoRefreshService : IDisposable
         // entirely once the listing actually ends.
         nextAllowedRefreshUtc = DateTime.UtcNow.AddMinutes(1);
 
-        DevLog.Info($"[PFP refresh] aborted: {reason}");
+        if (isFailure)
+        {
+            // Kept in release builds on purpose: a refresh that silently fails lets the listing lapse,
+            // and this line in /xllog is the only trace a player can send in. Reason text only.
+            Plugin.Log.Warning($"Auto-refresh {(peekOnly ? "time check" : "refresh")} failed: {reason}");
+
+            // A failed peek only costs timing accuracy, so it doesn't count toward the warning.
+            if (!peekOnly && ++consecutiveFailures == WarnAfterFailures)
+                Plugin.ChatGui.PrintError("[Clarion] Auto-refresh couldn't refresh your Party Finder listing. " +
+                    "It'll keep trying, but to be safe, refresh it by hand (Edit, then Recruit Members) so it doesn't expire.");
+        }
+        else
+        {
+            DevLog.Info($"[PFP refresh] stopped: {reason}");
+        }
+
         Cleanup();
     }
 
@@ -379,7 +402,7 @@ public sealed unsafe class AutoRefreshService : IDisposable
         }
         catch (Exception ex)
         {
-            DevLog.Info($"[PFP refresh] cleanup threw: {ex.Message}");
+            Plugin.Log.Warning($"Auto-refresh cleanup failed: {ex.Message}");
         }
     }
 
