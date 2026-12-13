@@ -96,6 +96,9 @@ public static unsafe class RecruitmentReader
             var detail = (FFXIVClientStructs.FFXIV.Client.UI.AddonLookingForGroupDetail*)detailBase;
             var node = detail->TimeRemainingTextNode;
             Plugin.Log.Information($"  Detail.TimeRemaining=\"{(node != null ? node->NodeText.ToString() : "<null node>")}\"");
+            var ps = FFXIVClientStructs.FFXIV.Client.Game.UI.PlayerState.Instance();
+            Plugin.Log.Information($"  Detail owner: LastViewedListing.LeaderContentId={agent->LastViewedListing.LeaderContentId} " +
+                $"myContentId={(ps != null ? ps->ContentId : 0)} visible={detailBase->IsVisible}");
         }
         else
         {

@@ -65,6 +65,9 @@ public sealed unsafe class AutoRefreshService : IDisposable
 
     public static bool IsRecruiting => Plugin.Condition[ConditionFlag.UsingPartyFinder];
 
+    /// <summary>True while a refresh (or time check) is driving the Party Finder windows.</summary>
+    public bool IsRefreshing => refreshing;
+
     /// <summary>Called after the plugin posts a listing (Fill + submit). The UsingPartyFinder flag anchors the
     /// clock on its own a frame or two later; this just surfaces the first-time notice immediately.</summary>
     public void NotifyListingPosted() => ShowNoticeOnce();
@@ -93,7 +96,7 @@ public sealed unsafe class AutoRefreshService : IDisposable
             DevLog.Info("[PFP refresh] recruitment detected; countdown anchored");
         }
 
-        // Exact anchor whenever the live-listing view is open: "N minutes remaining" pins the clock to
+        // Exact anchor whenever our own listing's view is open: "N minutes remaining" pins the clock to
         // the real time left, correcting the approximate anchor above (and a manual edit that reset it).
         var remaining = ReadTimeRemainingMinutes();
         if (remaining >= 0)
@@ -127,12 +130,22 @@ public sealed unsafe class AutoRefreshService : IDisposable
     }
 
 
-    // Reads minutes remaining from the live-listing view's "N minutes remaining" text, or -1 if that
-    // view isn't open/readable. Only the leading digits are parsed, so it's language-independent.
+    // Reads minutes remaining from the listing view's "N minutes remaining" text, or -1 if that view
+    // isn't open/readable or shows someone else's listing. Only the leading digits are parsed, so it's
+    // language-independent.
+    //
+    // The ownership check matters: the same view shows any listing you click while browsing, and
+    // syncing to a stranger's listing with 5 minutes left made the refresh fire almost right away.
     private static int ReadTimeRemainingMinutes()
     {
         var detailBase = Plugin.GameGui.GetAddonByName<AtkUnitBase>("LookingForGroupDetail");
-        if (detailBase == null)
+        if (detailBase == null || !detailBase->IsVisible)
+            return -1;
+
+        var agent = AgentLookingForGroup.Instance();
+        var playerState = PlayerState.Instance();
+        if (agent == null || playerState == null || playerState->ContentId == 0
+            || agent->LastViewedListing.LeaderContentId != playerState->ContentId)
             return -1;
 
         var node = ((AddonLookingForGroupDetail*)detailBase)->TimeRemainingTextNode;
