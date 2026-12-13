@@ -1,9 +1,3 @@
-# Local AI-assistant artifacts - not for public repo
-CLAUDE.md
-.claude/
-.claudeignore
-*.local.md
-
 # Build output
 bin/
 obj/

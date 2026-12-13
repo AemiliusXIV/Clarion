@@ -8,20 +8,22 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 namespace Clarion.Interop;
 
 /// <summary>
-/// Release-safe invoker for the recruitment form's internal field-update function (the one the
-/// UI itself calls when you change a field). We only ever CALL it - the same thing the game does
-/// when you click - never hook it, so it carries none of the risk the capture hook did.
+/// Calls the recruitment form's internal field-update function, the one the UI itself calls when
+/// you change a field. It's only ever called, never hooked, so a bad detour can't break the form.
 ///
 /// Operation ids observed by capture:
+///   op 12, [1]=index  -> select the category at list index
 ///   op 13, [1]=index  -> select the duty at list index within the current category
-///   op 11, [1]=6, [2]=value -> average item level (from Krepyn's stub)
 /// </summary>
 public sealed unsafe class RecruitmentOps
 {
     private delegate void RCUpdateValuesDelegate(AgentLookingForGroup* agent, AtkValue* values);
 
+    // Filled in by InitializeFromAttributes through reflection, which the compiler can't see.
+#pragma warning disable CS0649
     [Signature("48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? B8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 2B E0 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 ?? ?? ?? ?? 48 8B D9 48 89 4D ?? 48 8B CA 48 8B F2")]
     private readonly RCUpdateValuesDelegate? updateValues;
+#pragma warning restore CS0649
 
     public bool Available => updateValues != null;
 
@@ -38,14 +40,6 @@ public sealed unsafe class RecruitmentOps
     }
 
     /// <summary>
-    /// Closes and reopens the Recruitment Criteria form so it re-reads the struct into every field.
-    /// Struct writes don't refresh an open form, so this is how the non-op fields (roles, comment,
-    /// objective, loot, language, one-per-job) become visible after apply.
-    ///
-    /// Cancel closes the criteria (settings are preserved); once it's closed we fire the captured
-    /// "open criteria" callback (value 14) on the still-open main browser to reopen it fresh.
-    /// </summary>
-    /// <summary>
     /// Fires the "Recruit Members" callback on the already-open main PF browser to bring up a fresh
     /// Recruitment Criteria form. Returns false if the browser isn't open. Used by the one-click
     /// "post from nothing" flow, which opens the browser first.
@@ -61,6 +55,14 @@ public sealed unsafe class RecruitmentOps
         return true;
     }
 
+    /// <summary>
+    /// Closes and reopens the Recruitment Criteria form so it re-reads the struct into every field.
+    /// Struct writes don't refresh an open form, so this is how the non-op fields (roles, comment,
+    /// objective, loot, language, one-per-job) become visible after apply.
+    ///
+    /// Cancel closes the criteria (settings are preserved); once it's closed we fire the captured
+    /// "open criteria" callback (value 14) on the still-open main browser to reopen it fresh.
+    /// </summary>
     public bool ReopenCriteriaForm()
     {
         var conditionBase = Plugin.GameGui.GetAddonByName<AtkUnitBase>("LookingForGroupCondition");
@@ -131,10 +133,13 @@ public sealed unsafe class RecruitmentOps
     /// <summary>
     /// Selects the duty with the given id by scanning list indices and stopping when the live
     /// ContentUI id matches. op 13 updates ContentUI in memory instantly, so this is fast and needs
-    /// no reopen. Survives the list order/size changing across patches - we match by id, not index.
+    /// no reopen, and matching by id survives the list order/size changing across patches.
     /// The current category must already contain the duty (set the category first).
+    ///
+    /// The scan cap is generous on purpose. It already stops at the end of the list, and a long
+    /// category like Dungeons can run past 64 entries.
     /// </summary>
-    public bool SelectDutyById(uint dutyId, uint maxScan = 64)
+    public bool SelectDutyById(uint dutyId, uint maxScan = 256)
     {
         var agent = AgentLookingForGroup.Instance();
         if (updateValues == null || agent == null)

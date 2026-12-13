@@ -8,15 +8,11 @@ namespace Clarion.Services;
 
 /// <summary>
 /// Writes a preset directly into AgentLookingForGroup's StoredRecruitmentInfo, then submits it.
-/// Submit mechanism (Callback.Fire(addon, true, 0) on LookingForGroupCondition = "Recruit Members")
-/// is the same one PartyFinderRefresh already uses in production for re-confirming an edit, so
-/// it's proven, not guessed.
+/// Submitting is Callback.Fire(addon, true, 0) on LookingForGroupCondition, the same call the
+/// auto-refresh uses to re-confirm an edited listing.
 ///
-/// This does NOT open the creation form itself - the LookingForGroupCondition addon must already
-/// be open (i.e. the player clicked "Recruit Members" from the main Party Finder window to get a
-/// blank form up) before calling Apply. Finding the trigger for opening a *fresh* form
-/// programmatically is a follow-up; for now "one manual click to open the form, one plugin click
-/// to fill and submit it" is still a large reduction from filling every field by hand.
+/// The LookingForGroupCondition form has to be open already. PresetLauncher takes care of opening
+/// it when it isn't.
 /// </summary>
 public static class RecruitmentApplier
 {
@@ -25,6 +21,10 @@ public static class RecruitmentApplier
         Success,
         ConditionAddonNotOpen,
         AgentUnavailable,
+        // The form's own field-update function wasn't found (usually a signature broken by a patch).
+        DutySelectUnavailable,
+        // The preset's duty isn't in the selected category's list. Nothing was written or posted.
+        DutyNotFound,
     }
 
     public static unsafe ApplyResult Apply(PartyFinderPreset preset, bool submit)
@@ -46,15 +46,26 @@ public static class RecruitmentApplier
         // Duty first, via the form's own operations (category op 12 -> duty scan op 13). These
         // update live and reset the role slots, so they MUST run before the struct writes below,
         // or op 13's reset would wipe the roles we set.
+        //
+        // If the duty can't be selected we stop here. Writing the rest and submitting would post the
+        // listing under whatever duty the form happened to hold.
         if (preset.Category != AgentLookingForGroup.DutyCategory.None)
         {
             var ops = Plugin.Instance.RecruitmentOps;
-            ops.SelectCategory((uint)preset.Category);
+            if (!ops.Available || !ops.SelectCategory((uint)preset.Category))
+            {
+                Plugin.Log.Warning("Apply stopped: duty selection is unavailable (update-values signature not found).");
+                return ApplyResult.DutySelectUnavailable;
+            }
+
             // DutyId 0 means the category has no specific duty (e.g. a hunt train = "The Hunt / Refer
             // to Comment"); selecting the category is enough, and scanning for duty 0 would only
             // disturb the selection.
             if (preset.DutyId != 0 && !ops.SelectDutyById(preset.DutyId))
-                DevLog.Info($"[PFP apply] duty {preset.DutyId} not found in category {preset.Category}");
+            {
+                Plugin.Log.Warning($"Apply stopped: duty {preset.DutyId} not found in category {preset.Category}.");
+                return ApplyResult.DutyNotFound;
+            }
         }
 
         WriteToAgent(agent, preset);

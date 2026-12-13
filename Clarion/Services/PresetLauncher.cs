@@ -99,7 +99,15 @@ public sealed unsafe class PresetLauncher
         }
         else
         {
-            Plugin.ChatGui.PrintError("[Clarion] Couldn't apply the preset just now. Open Party Finder and Recruit Members, then try again.");
+            Plugin.ChatGui.PrintError(result switch
+            {
+                RecruitmentApplier.ApplyResult.DutyNotFound =>
+                    $"[Clarion] Couldn't find the duty for \"{preset.Name}\" in the Party Finder list, so nothing was filled in or posted. Pick the duty by hand and save the preset again.",
+                RecruitmentApplier.ApplyResult.DutySelectUnavailable =>
+                    $"[Clarion] Couldn't select the duty for \"{preset.Name}\", so nothing was filled in or posted. This usually means a game patch broke something; check for a Clarion update.",
+                _ =>
+                    "[Clarion] Couldn't apply the preset just now. Open Party Finder and Recruit Members, then try again.",
+            });
         }
     }
 
