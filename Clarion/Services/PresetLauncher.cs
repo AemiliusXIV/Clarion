@@ -21,6 +21,11 @@ public sealed unsafe class PresetLauncher
 
     public void Launch(PartyFinderPreset preset, bool submit)
     {
+        // Checked first: once a launch has the form open it waits a few ticks before applying, and a
+        // second click in that gap would otherwise apply (and post) a second time.
+        if (running)
+            return;
+
         // Form already up: apply immediately, nothing to open.
         if (RecruitmentReader.IsCriteriaFormOpen())
         {
@@ -28,8 +33,6 @@ public sealed unsafe class PresetLauncher
             return;
         }
 
-        if (running)
-            return;
         running = true;
         Guard(() => StepEnsureBrowser(preset, submit, 0));
     }
